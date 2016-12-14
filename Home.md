@@ -9,7 +9,7 @@ Here you can find descriptions of the inner workings of both the [vys](https:wik
 ## vys
 
 * Minimize effects on performance of the vys producers
-* Introduce no chance of vys consumers affecting robustness of vys producers
+* Introduce no opportunity for vys consumers to affect robustness of vys producers
 * No dependency of vys producer configuration and functionality on any active or inactive vys consumers
 
 ## vysmaw
