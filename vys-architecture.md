@@ -1,5 +1,7 @@
 The vys system comprises a set of visibility stream producer processes (_a.k.a._ servers), a set of visibility stream consumer processes (_a.k.a_. clients), and a protocol to transfer visibility data spectra from producers to consumers using OFED/OFS technologies. There are two phases in the transmission protocol for every visibility spectrum. The first phase is the transmission of "what" and "where" information about a spectrum, and the second phase is the transmission of the spectral data.
 
+# Signal messages
+
 The first phase, the transmission of so-called "signal messages" is designed to allow for loose coupling between the producers and consumers. With this design, producers require neither knowledge of the set of active consumers at any time, nor what spectra those consumers wish to receive. Similarly, the consumers require no _a priori_ knowledge of which producers will provide which spectral data. To meet these design objectives, the signal messages are sent _via_ multicast over InfiniBand. To reduce the rate of multicast messages, each multicast message contains the "what" and "where" information for a sequence of spectra. Given the current VLA system implementation, the minimum that can be guaranteed of the association of WIDAR correlator data products with CBE processes is that for every WIDAR configuration, the complete time series of lag frames for any given data product will be received by a single CBE process. In other words, each spectral data product in a WIDAR configuration, with fixed baseline, spectral window, and polarization product, will be received by one CBE process for the entirety of the configuration. Thus, it is natural that each signal message contains a short time series of the "what" and "where" of a single data product, which leads to the following structure of the signal messages:
 
 ``` C
@@ -19,6 +21,7 @@ struct vys_signal_msg_payload {
 	struct vys_spectrum_info infos[]; /* per spectra information */
 };
 ```
+# Spectral data retrieval
 
 The second phase of data transmission occurs when a client retrieves whatever spectral data it chooses, based on the contents of the signal messages. This phase is implemented _via_ RDMA, or Remote Direct Memory Access, which is available on OFED fabrics, in particular InfiniBand. The primary advantage of using RDMA for data retrieval is that it may proceed without participation of any server CPU in the transfer process, minimizing the affect of client data retrieval on all servers. In the two C language structures show above, the fields `sockaddr` and `data_addr` are sufficient for any client to retrieve the associated spectral data by RDMA. There is a third value required by clients for RDMA read transfers, the so-called "remote key", but this is provided to clients once, when the InfiniBand connection is made between a client and a server (and must therefore be cached by the client), and is not carried by the signal messages.
 
