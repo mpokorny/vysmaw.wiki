@@ -16,4 +16,6 @@ In the spectrum selection loop, for every signal message, one callback is invoke
 
 # Spectrum retrieval
 
-The message queue onto which the spectrum selection loop posts its messages is read by a third thread allocated by the vysmaw client handle. The primary function of this thread is to retrieve the spectral data selected by the application from the vys producers.
+The message queue onto which the spectrum selection loop posts its messages is read by a third thread allocated by the vysmaw client handle. The primary function of this thread is to retrieve the spectral data selected by the application from the vys producers. Contrary to the signal receiving thread, this thread only needs to put as many work requests for RDMA reads on the send queue as there are spectra that need to be retrieved, which reduces the loop latency requirements considerably. However, to minimize the total latency from the transmission of a signal message to receiving the spectral data (which is a critical measure given the limited lifetime of spectral data in the producers), read work requests must be posted and their work completion elements retrieved from the completion queue as quickly as possible.
+
+To issue an RDMA read request, clients are required to establish a so-called "RC" (reliable connected) mode queue pair with a server. These connections are initiated as needed, and are maintained between read requests. The management of the connections is also handled by this thread.
