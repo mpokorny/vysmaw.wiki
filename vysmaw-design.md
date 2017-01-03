@@ -34,4 +34,4 @@ The final stage of _vysmaw_ data processing occurs mainly in the application cod
 
 ### Finalization
 
-To properly release all resources associated with a _vysmaw_ handle, applications should meet three conditions: call ```vysmaw_message_unref``` for all received messages (on every queue), call ```vysmaw_shutdown``` for the handle, and continue to retrieve messages from each queue until a ```VYSMAW_MESSAGE_END``` message has been received (on every queue). Applications are free to determine the order in which these requirements is completed.
+To properly release all resources associated with a _vysmaw_ handle, applications must meet three conditions: call ```vysmaw_message_unref``` for all received messages (on every queue), call ```vysmaw_shutdown``` for the handle, and continue to retrieve messages from each queue until a ```VYSMAW_MESSAGE_END``` message has been received (on every queue). Applications are free to determine the order of completion for these requirements.
