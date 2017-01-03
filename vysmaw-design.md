@@ -6,6 +6,10 @@ Much of the design of the _vysmaw_ library is centered on using the capabilities
 
 Application code interacts with the _vysmaw_ library through a _vysmaw_ "handle", an instance of an opaque data type, which is associated with an exclusive set of resources used by the library. Each of the four components of a handle's overall task as listed above is implemented in a distinct thread, and communication between threads is largely through asynchronous message passing.
 
+### Initialization
+
+Initialization of _vysmaw_ by application code allows the application to define several "consumers" for the application, each of which provides a callback function predicate, and is assigned a unique message queue by the library code. Multiple consumers may be of use to an application if more than one callback function to select visibility spectra are desired. It should be noted, however, that the callback functions are invoked serially for each signal message, which may affect performance.
+
 ### Signal message receiving loop
 
 The lowest latency constraints of the _vysmaw_ library are generally in the signal receiving functionality. To receive an OFED multicast message a receive work request must be on the receive queue when that message arrives on the wire. The absence of a suitable work request on the receive queue at the time that a multicast message arrives will result in that message being missed by the application -- there is no buffering in the InfiniBand HCA or OFED software stack that would allow a later work request to be fulfilled by that message. Therefore, ensuring that the number of queued work requests on the receive queue never reaches zero is a critical performance objective for the _vysmaw_ library.
@@ -26,4 +30,8 @@ To issue an RDMA read request, clients are required to establish a so-called "RC
 
 ### Spectral data distribution
 
-The final stage of _vysmaw_ data processing occurs mainly in the application code. Spectra that are successfully retrieved in the spectrum reading loop, as well as various status indications, are passed to application code in the consumers' message queues created when the _vysmaw_ handle is created. Applications are required to call the ```vysmaw_message_unref``` function with each message received on a message queue. As spectral data are returned to the application in buffers allocated within (OFED) registered memory, failure to call ```vysmaw_message_unref```, or failure to call that function soon after receipt of a message may result in starvation of buffers into which spectral data can be read at the previous stage, resulting in lost data for the application.
+The final stage of _vysmaw_ data processing occurs mainly in the application code. Spectra that are successfully retrieved in the spectrum reading loop, as well as various status indications, are passed to application code in the consumers' message queues created when the _vysmaw_ handle is created. Applications are required to call the ```vysmaw_message_unref``` function with each message received on a message queue. As spectral data are returned to the application in buffers allocated within (OFED) registered memory, failure to call ```vysmaw_message_unref```, or failure to call that function soon after receipt of a message may result in starvation of buffers into which spectral data can be read in the spectrum reading loop, resulting in lost data for the application.
+
+### Finalization
+
+To properly release all resources associated with a _vysmaw_ handle, applications should meet three conditions: call ```vysmaw_message_unref``` for all received messages (on every queue), call ```vysmaw_shutdown``` for the handle, and continue to retrieve messages from each queue until a ```VYSMAW_MESSAGE_END``` message has been received (on every queue). Applications are free to determine the order in which these requirements is completed.
